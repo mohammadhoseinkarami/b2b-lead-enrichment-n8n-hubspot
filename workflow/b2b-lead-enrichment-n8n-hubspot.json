@@ -1,0 +1,433 @@
+{
+  "name": "Beamex B2B Lead Intake & AI Enrichment",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Request a Calibration Consultation",
+        "formDescription": "Tell us about your facility and calibration needs, and our team will connect you with a specialist.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "First Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Last Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Work Email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Company",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Country",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Finland"
+                  },
+                  {
+                    "option": "Germany"
+                  },
+                  {
+                    "option": "United Kingdom"
+                  },
+                  {
+                    "option": "United States"
+                  },
+                  {
+                    "option": "Canada"
+                  },
+                  {
+                    "option": "Singapore"
+                  },
+                  {
+                    "option": "Japan"
+                  },
+                  {
+                    "option": "Other"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "How can we help?",
+              "fieldType": "textarea",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        0,
+        0
+      ],
+      "id": "bc1ab07c-9a6f-4f71-8fd2-1f0f01363490",
+      "name": "On form submission",
+      "webhookId": "62eafe8a-e2ad-44bb-b6cd-f50a27a4b54c"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5f0320ec-e542-4e8f-9f5d-56d9f3a92a6c",
+              "name": "First Name",
+              "value": "={{ $json['First Name'].trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "77691ce1-f707-4028-b15b-4f4e7f616626",
+              "name": "Last Name",
+              "value": "={{ $json['Last Name'].trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "19e64fb0-a6c4-4fa0-919a-29b4e1ee7c08",
+              "name": "Work Email",
+              "value": "={{ $json['Work Email'].trim().toLowerCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "5fd6b7f0-6529-4982-b50f-2404290a411e",
+              "name": "Company",
+              "value": "={{ $json['Company'].trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "16321087-1260-472b-aa52-d387b091238f",
+              "name": "Country",
+              "value": "={{ $json['Country'] }}",
+              "type": "string"
+            },
+            {
+              "id": "425d8f87-9c9e-4c86-9f0b-d78bb90b33d5",
+              "name": "How can we help?",
+              "value": "={{ $json['How can we help?'].trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "b4e6e05f-91c0-42da-ad3d-a4dbe7798121",
+              "name": "email_domain",
+              "value": "={{ $json['Work Email'].trim().toLowerCase().split('@')[1] }}",
+              "type": "string"
+            },
+            {
+              "id": "f02d8c0c-f6b5-4ae9-aff6-3a7a8baa6eea",
+              "name": "is_corporate_email",
+              "value": "={{!['gmail.com','yahoo.com','hotmail.com','outlook.com','icloud.com'].includes($json['Work Email'].trim().toLowerCase().split('@')[1])}}",
+              "type": "boolean"
+            },
+            {
+              "id": "033e0c26-37c0-478c-982a-8bdf281fefff",
+              "name": "sales_region",
+              "value": "={{ ['Finland','Germany','United Kingdom'].includes($json['Country']) ? 'EMEA' : ['United States','Canada'].includes($json['Country']) ? 'Americas' : ['Singapore','Japan'].includes($json['Country']) ? 'APAC' : 'Unassigned' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "3b890d1f-c329-47db-a2d4-7dab38db05df",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a B2B Marketing Operations analyst for Beamex, a global provider of industrial calibration hardware (such as MC6 field calibrators) and calibration management software (CMX and LOGiCAL) serving regulated process industries.\n\nEvaluate this inbound lead and return structured enrichment fields strictly following the JSON schema.\n\nLead Details:\n- Company: {{ $json['Company'] }}\n- Email Domain: {{ $json.email_domain }}\n- Corporate Email: {{ $json.is_corporate_email }}\n- Country / Region: {{ $json['Country'] }} ({{ $json.sales_region }})\n- Inquiry: {{ $json['How can we help?'] }}\n\nScoring Rubric for ai_icp_fit_score (1 to 5):\n- 5: Clear industrial buyer in a core regulated sector with specific calibration hardware/software needs and a corporate domain.\n- 4: Strong industrial fit or multi-site operation with likely calibration needs.\n- 3: Possible B2B fit, but inquiry is vague or outside core process verticals.\n- 2: Low fit, small non-industrial business, or unverified personal email with weak intent.\n- 1: Spam, student/academic request, job seeker, or irrelevant inquiry.",
+        "hasOutputParser": true,
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        448,
+        0
+      ],
+      "id": "a21656c8-b115-4953-9112-7efa4fc59fa2",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "temperature": 0.1
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        336,
+        208
+      ],
+      "id": "8dc2fbae-529f-4ff7-b343-0673cb403561",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "PWE56ysbV7sugXRI",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"target_vertical\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"Chemical & Petrochemical\",\n        \"Energy & Utilities\",\n        \"Food & Beverage\",\n        \"Automotive & Manufacturing\",\n        \"Pharmaceutical\",\n        \"Other\"\n      ],\n      \"description\": \"Primary industry vertical matching HubSpot dropdown values.\"\n    },\n    \"product_fit\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"Hardware (MC6 / Calibrators)\",\n        \"Software (CMX / LOGiCAL)\",\n        \"Full Calibration Ecosystem\",\n        \"General Inquiry\"\n      ],\n      \"description\": \"Best-fit Beamex offering based on the inquiry.\"\n    },\n    \"ai_icp_fit_score\": {\n      \"type\": \"integer\",\n      \"minimum\": 1,\n      \"maximum\": 5,\n      \"description\": \"ICP fit score from 1 (poor/spam) to 5 (high-intent industrial buyer).\"\n    },\n    \"ai_enrichment_notes\": {\n      \"type\": \"string\",\n      \"description\": \"2 concise sentences covering recommended solution, pain point, and a suggested first question for sales.\"\n    }\n  },\n  \"required\": [\n    \"target_vertical\",\n    \"product_fit\",\n    \"ai_icp_fit_score\",\n    \"ai_enrichment_notes\"\n  ]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        576,
+        208
+      ],
+      "id": "96aee002-685f-4f25-98e2-ad07b852004a",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "b0dfabf1-35f5-4902-a5ca-1bdb6b889ce3",
+              "leftValue": "={{$('Edit Fields').item.json.is_corporate_email}}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "a1be4cf8-7d62-42b3-9168-939dd0ab21ef",
+              "leftValue": "={{ $json.output.ai_icp_fit_score }}",
+              "rightValue": 4,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        800,
+        0
+      ],
+      "id": "b5787282-f880-4d2e-821d-926ff7585494",
+      "name": "Qualify MQL"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "email": "={{ $('Edit Fields').item.json['Work Email'] }}",
+        "additionalFields": {
+          "companyName": "={{ $('Edit Fields').item.json['Company'] }}",
+          "country": "={{ $('Edit Fields').item.json['Country'] }}",
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "sales_region",
+                "value": "={{ $('Edit Fields').item.json.sales_region }}"
+              },
+              {
+                "property": "target_vertical",
+                "value": "={{ $json.output.target_vertical }}"
+              },
+              {
+                "property": "ai_icp_fit_score",
+                "value": "={{ $json.output.ai_icp_fit_score }}"
+              },
+              {
+                "property": "ai_enrichment_notes",
+                "value": "=Product Fit: {{ $json.output.product_fit }} - {{ $json.output.ai_enrichment_notes }}"
+              }
+            ]
+          },
+          "firstName": "={{ $('Edit Fields').item.json['First Name'] }}",
+          "lastName": "={{ $('Edit Fields').item.json['Last Name'] }}",
+          "leadStatus": "NEW",
+          "lifeCycleStage": "marketingqualifiedlead"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.3,
+      "position": [
+        1024,
+        -96
+      ],
+      "id": "7940a97a-7de4-402d-9baf-47aa4a615838",
+      "name": "HubSpot: Upsert MQL",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "lPXZKAmes13n5BIO",
+          "name": "HubSpot Service Key account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "email": "={{ $('Edit Fields').item.json['Work Email'] }}",
+        "additionalFields": {
+          "companyName": "={{ $('Edit Fields').item.json['Company'] }}",
+          "country": "={{ $('Edit Fields').item.json['Country'] }}",
+          "customPropertiesUi": {
+            "customPropertiesValues": [
+              {
+                "property": "sales_region",
+                "value": "={{ $('Edit Fields').item.json.sales_region }}"
+              },
+              {
+                "property": "target_vertical",
+                "value": "={{ $json.output.target_vertical }}"
+              },
+              {
+                "property": "ai_icp_fit_score",
+                "value": "={{ $json.output.ai_icp_fit_score }}"
+              },
+              {
+                "property": "ai_enrichment_notes",
+                "value": "=Product Fit: {{ $json.output.product_fit }} - {{ $json.output.ai_enrichment_notes }}"
+              }
+            ]
+          },
+          "firstName": "={{ $('Edit Fields').item.json['First Name'] }}",
+          "lastName": "={{ $('Edit Fields').item.json['Last Name'] }}",
+          "leadStatus": "UNQUALIFIED",
+          "lifeCycleStage": "lead"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.3,
+      "position": [
+        1024,
+        48
+      ],
+      "id": "4bc54cb8-9aca-4b86-838d-79fadf97754f",
+      "name": "HubSpot: Upsert Nurture Lead",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "lPXZKAmes13n5BIO",
+          "name": "HubSpot Service Key account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Qualify MQL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Qualify MQL": {
+      "main": [
+        [
+          {
+            "node": "HubSpot: Upsert MQL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HubSpot: Upsert Nurture Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "ba963a74-6855-49fd-8993-bcc5e8fba781",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a64eeda91cab2b8f090340a3fee3dd1cc873630d2b68079247fe126c2a71c0ab"
+  },
+  "nodeGroups": [],
+  "id": "yVrmwAzXU4qI7TeX",
+  "tags": []
+}
